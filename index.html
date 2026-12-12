@@ -3,59 +3,63 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#09090b">
-    <meta name="description" content="Scan a MAC address barcode or look up a device vendor with MACDEV.">
+    <meta name="theme-color" content="#030705">
+    <meta name="description" content="Enter a MAC address and look up its registered manufacturer with MACDEV.">
     <title>MACDEV — MAC Address Intelligence</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="styles.css">
-    <script src="https://unpkg.com/html5-qrcode@2.3.8" defer></script>
     <script src="app.js" defer></script>
   </head>
   <body>
+    <canvas class="matrix-rain" id="matrix-rain" aria-hidden="true"></canvas>
+    <div class="boot-screen" id="boot-screen" role="status" aria-live="polite" aria-label="Starting SOC NEPUER console">
+      <div class="boot-reveal">
+        <div class="boot-content">
+          <div class="boot-emblem" aria-hidden="true">
+            <span class="boot-orbit"></span>
+            <svg viewBox="0 0 120 140" focusable="false">
+              <path class="shield-outline" d="M60 7 106 24v39c0 31-18 54-46 70C32 117 14 94 14 63V24L60 7Z"/>
+              <path class="shield-inner" d="M60 19 95 32v31c0 24-13 42-35 55C38 105 25 87 25 63V32l35-13Z"/>
+              <path class="shield-mark" d="M42 82V48l36 42V53"/>
+            </svg>
+          </div>
+          <p class="boot-wordmark">SOC NEPUER</p>
+          <p class="boot-subtitle">SECURITY OPERATIONS CONSOLE</p>
+          <div class="boot-status"><span></span> INITIALIZING INTERFACE</div>
+          <div class="boot-progress" aria-hidden="true"><span></span></div>
+          <p class="boot-credit">BY RAHUL KUMAR JAGAT</p>
+          <p class="boot-footer">NETWORK INTELLIGENCE / CONSOLE STARTUP</p>
+        </div>
+        <div class="crt-flash" aria-hidden="true"></div>
+      </div>
+    </div>
     <div class="page-shell">
       <header class="topbar">
         <a class="brand" href="#" aria-label="MACDEV home">
           <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
-          <span>MAC<span class="brand-accent">DEV</span></span>
+          <span id="brand-name">MACDEV</span>
         </a>
-        <div class="system-status"><span class="status-light"></span> LOOKUP SYSTEM ONLINE</div>
       </header>
 
-      <main>
+      <nav class="main-tabs" role="tablist" aria-label="MACDEV sections">
+        <button class="main-tab" id="lookup-tab" type="button" role="tab" aria-selected="true" aria-controls="lookup-view" tabindex="0">MAC LOOKUP</button>
+        <button class="main-tab" id="soc-tab" type="button" role="tab" aria-selected="false" aria-controls="soc-view" tabindex="-1">SOC NEPUER</button>
+      </nav>
+
+      <main id="lookup-view" role="tabpanel" aria-labelledby="lookup-tab">
         <section class="intro">
           <p class="eyebrow"><span class="eyebrow-line"></span> SOCNEPUER / NETWORK INTELLIGENCE</p>
           <h1>Know what’s<br><span>on your network.</span></h1>
-          <p class="intro-copy">Scan a device label or enter a MAC address to identify its registered manufacturer.</p>
+          <p class="intro-copy">Enter a MAC address to identify its registered manufacturer.</p>
         </section>
 
         <section class="workspace" aria-label="MAC address lookup">
-          <div class="panel scan-panel">
-            <div class="panel-heading">
-              <div>
-                <p class="section-index">01 / SCAN</p>
-                <h2>Camera scan</h2>
-              </div>
-              <span class="camera-icon" aria-hidden="true">⌗</span>
-            </div>
-            <div class="reader-frame">
-              <div id="reader" aria-label="Camera barcode scanner"></div>
-              <div class="reader-placeholder" id="reader-placeholder">
-                <div class="scan-target" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-                <span>CAMERA STANDBY</span>
-                <small>Point at a QR code or barcode containing a MAC address</small>
-              </div>
-            </div>
-            <p class="scan-status" id="scan-status" role="status">Camera access starts only when you tap below.</p>
-            <button class="button button-secondary camera-button" id="camera-button" type="button">Start camera scan <span aria-hidden="true">↗</span></button>
-            <p class="privacy-note">Scanned values are sent to maclookup.app for identification.</p>
-          </div>
-
           <div class="panel lookup-panel">
             <div class="panel-heading">
               <div>
-                <p class="section-index">02 / LOOKUP</p>
+                <p class="section-index">01 / LOOKUP</p>
                 <h2>MAC address</h2>
               </div>
               <span class="panel-number" aria-hidden="true">#</span>
@@ -63,30 +67,37 @@
             <form id="lookup-form" novalidate>
               <label for="mac-input">ENTER ADDRESS</label>
               <div class="input-row">
-                <input id="mac-input" name="mac" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="28:2D:7F:9E:D0:6D" aria-describedby="input-hint">
+                <input id="mac-input" name="mac" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="17" placeholder="28:2D:7F:9E:D0:6D" aria-describedby="input-hint">
                 <button class="button button-primary" type="submit" id="lookup-button">LOOK UP <span aria-hidden="true">→</span></button>
               </div>
-              <p class="input-hint" id="input-hint">Accepts colon, hyphen, dotted, or unseparated formats.</p>
+              <p class="input-hint" id="input-hint">Type the 12 hexadecimal digits; colons are added automatically.</p>
             </form>
-
             <div class="result-area" id="result-area" aria-live="polite">
-              <div class="empty-state" id="empty-state">
-                <span class="empty-cross" aria-hidden="true">+</span>
-                <p>Awaiting an address</p>
-                <small>Manufacturer intelligence will appear here.</small>
-              </div>
-              <div class="result-card" id="result-card" hidden>
-                <div class="result-topline">
-                  <div>
-                    <p class="section-index">REGISTRY RESPONSE</p>
-                    <h3 id="result-company"></h3>
-                  </div>
-                  <span class="result-badge" id="result-badge"></span>
-                </div>
-                <p class="result-mac" id="result-mac"></p>
-                <dl class="result-grid" id="result-grid"></dl>
-              </div>
+              <p class="result-error" id="result-error" role="status" hidden></p>
+              <p class="raw-response-heading" id="raw-response-heading" hidden>API RESPONSE / PRETTY JSON</p>
+              <pre class="raw-response" id="raw-response" hidden></pre>
             </div>
+          </div>
+        </section>
+      </main>
+
+      <main id="soc-view" class="soc-page" role="tabpanel" aria-labelledby="soc-tab" hidden>
+        <section class="intro">
+          <p class="eyebrow"><span class="eyebrow-line"></span> SOC NEPUER / IDENTITY TOOLS</p>
+          <h1>Identity tools<br><span>in development.</span></h1>
+          <p class="intro-copy">This page is a visual placeholder only. No personal-data lookup is available.</p>
+        </section>
+
+        <section class="soc-placeholder" aria-labelledby="soc-notice-title">
+          <p class="soc-notice-label">MODULE STATUS / IN DEVELOPMENT</p>
+          <h2 id="soc-notice-title">No searches are active</h2>
+          <p>This prototype does not connect to government, leaked, or other personal-data databases. It does not collect or return information about people.</p>
+          <p class="soc-warning">Do not enter or share real Aadhaar, PAN, phone number, or email details here.</p>
+          <div class="soc-options" aria-label="Unavailable lookup categories">
+            <div class="soc-option" aria-disabled="true"><span>AADHAAR</span><small>NOT AVAILABLE</small></div>
+            <div class="soc-option" aria-disabled="true"><span>PAN</span><small>NOT AVAILABLE</small></div>
+            <div class="soc-option" aria-disabled="true"><span>PHONE</span><small>NOT AVAILABLE</small></div>
+            <div class="soc-option" aria-disabled="true"><span>EMAIL</span><small>NOT AVAILABLE</small></div>
           </div>
         </section>
       </main>
