@@ -3,16 +3,16 @@ const input = document.querySelector("#mac-input");
 const inputHint = document.querySelector("#input-hint");
 const lookupButton = document.querySelector("#lookup-button");
 const appTabs = [
-  document.querySelector("#lookup-tab"),
   document.querySelector("#soc-tab"),
   document.querySelector("#socsee-tab"),
   document.querySelector("#pscan-tab"),
+  document.querySelector("#lookup-tab"),
 ];
 const appPanels = [
-  document.querySelector("#lookup-view"),
   document.querySelector("#soc-view"),
   document.querySelector("#socsee-view"),
   document.querySelector("#pscan-view"),
+  document.querySelector("#lookup-view"),
 ];
 const socConstructionDialog = document.querySelector("#soc-construction-dialog");
 const brand = document.querySelector(".brand");
@@ -448,13 +448,13 @@ function activateAppTab(activeIndex) {
     tab.tabIndex = active ? 0 : -1;
     appPanels[index].hidden = !active;
   });
-  document.body.classList.toggle("soc-mode", activeIndex === 1);
-  document.body.classList.toggle("socsee-mode", activeIndex === 2);
-  document.body.classList.toggle("pscan-mode", activeIndex === 3);
-  const activeBrandName = ["MACDEV", "SOC NEPUER", "SOCSee", "PSCAN"][activeIndex];
+  document.body.classList.toggle("soc-mode", activeIndex === 0);
+  document.body.classList.toggle("socsee-mode", activeIndex === 1);
+  document.body.classList.toggle("pscan-mode", activeIndex === 2);
+  const activeBrandName = ["SOC NEPUER", "SOCSee", "PSCAN", "MACDEV"][activeIndex];
   brandName.textContent = activeBrandName;
   brand.setAttribute("aria-label", `${activeBrandName} home`);
-  if (activeIndex === 1 && !socConstructionDialog.open) socConstructionDialog.showModal();
+  if (activeIndex === 0 && !socConstructionDialog.open) socConstructionDialog.showModal();
 }
 
 appTabs.forEach((tab, index) => {

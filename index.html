@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="styles.css">
     <script src="app.js" defer></script>
   </head>
-  <body>
+  <body class="soc-mode">
     <canvas class="matrix-rain" id="matrix-rain" aria-hidden="true"></canvas>
     <div class="boot-screen" id="boot-screen" role="status" aria-live="polite" aria-label="Starting SOC NEPUER console">
       <div class="boot-reveal">
@@ -37,20 +37,20 @@
     </div>
     <div class="page-shell">
       <header class="topbar">
-        <a class="brand" href="#" aria-label="MACDEV home">
+        <a class="brand" href="#" aria-label="SOC NEPUER home">
           <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
-          <span id="brand-name">MACDEV</span>
+          <span id="brand-name">SOC NEPUER</span>
         </a>
       </header>
 
       <nav class="main-tabs" role="tablist" aria-label="MACDEV sections">
-        <button class="main-tab" id="lookup-tab" type="button" role="tab" aria-selected="true" aria-controls="lookup-view" tabindex="0">MAC LOOKUP</button>
-        <button class="main-tab" id="soc-tab" type="button" role="tab" aria-selected="false" aria-controls="soc-view" tabindex="-1">SOC NEPUER</button>
+        <button class="main-tab" id="soc-tab" type="button" role="tab" aria-selected="true" aria-controls="soc-view" tabindex="0">SOC NEPUER</button>
         <button class="main-tab" id="socsee-tab" type="button" role="tab" aria-selected="false" aria-controls="socsee-view" tabindex="-1">SOCSEE</button>
         <button class="main-tab" id="pscan-tab" type="button" role="tab" aria-selected="false" aria-controls="pscan-view" tabindex="-1">PSCAN</button>
+        <button class="main-tab" id="lookup-tab" type="button" role="tab" aria-selected="false" aria-controls="lookup-view" tabindex="-1">MAC LOOKUP</button>
       </nav>
 
-      <main id="lookup-view" role="tabpanel" aria-labelledby="lookup-tab">
+      <main id="lookup-view" role="tabpanel" aria-labelledby="lookup-tab" hidden>
         <section class="intro">
           <p class="eyebrow"><span class="eyebrow-line"></span> SOCNEPUER / NETWORK INTELLIGENCE</p>
           <h1>Know what’s<br><span>on your network.</span></h1>
@@ -99,7 +99,7 @@
         </section>
       </main>
 
-      <main id="soc-view" class="soc-page" role="tabpanel" aria-labelledby="soc-tab" hidden>
+      <main id="soc-view" class="soc-page" role="tabpanel" aria-labelledby="soc-tab">
         <section class="intro">
           <p class="eyebrow"><span class="eyebrow-line"></span> SOC NEPUER / IDENTITY TOOLS</p>
           <h1>Identity tools<br><span>in development.</span></h1>
