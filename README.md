@@ -1,6 +1,6 @@
 # MACDEV
 
-A mobile-first MAC address lookup tool built for **SOCNEPUER** by Rahul Kumar Jagat. Enter a MAC address to retrieve its manufacturer registration.
+A mobile-first MAC address lookup tool built for **SOCNEPUER** by Rahul Kumar Jagat and Deepak Saini. Enter a MAC address to retrieve its manufacturer registration.
 
 ## Run locally
 

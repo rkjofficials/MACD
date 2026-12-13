@@ -60,7 +60,7 @@ body {
   overflow: hidden;
   transform: scaleX(1) scaleY(1);
   transform-origin: center;
-  animation: crt-tube-open 2.2s cubic-bezier(.2, .8, .2, 1) both;
+  animation: crt-tube-open 1.8s 1.1s cubic-bezier(.2, .8, .2, 1) both;
 }
 
 .boot-reveal::before {
@@ -83,7 +83,8 @@ body {
   background: linear-gradient(90deg, transparent, rgb(255 70 70 / 55%), transparent);
   box-shadow: 0 0 22px 4px rgb(255 50 50 / 20%);
   content: "";
-  animation: boot-scan 2.4s linear infinite;
+  opacity: 0;
+  animation: boot-scan 1.4s 3s linear both;
 }
 
 .crt-flash {
@@ -100,7 +101,7 @@ body {
   transform-origin: center;
   filter: blur(1px);
   pointer-events: none;
-  animation: crt-afterglow 1.35s .3s ease-out both;
+  animation: crt-afterglow 1.1s ease-out both;
 }
 
 .boot-content {
@@ -252,7 +253,10 @@ body {
 }
 
 @keyframes boot-scan {
-  to { transform: translateY(130vh); }
+  0% { opacity: 0; transform: translateY(0); }
+  8% { opacity: 1; }
+  92% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(130vh); }
 }
 
 @keyframes crt-tube-open {
