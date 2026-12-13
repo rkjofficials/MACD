@@ -182,6 +182,13 @@ async function requestMacLookup(mac) {
     try {
       data = text ? JSON.parse(text) : {};
     } catch {
+      if (!response.ok) {
+        return {
+          data: { error: { message: `The lookup service returned HTTP ${response.status} with a non-JSON response.` } },
+          status: response.status,
+          ok: false,
+        };
+      }
       throw new Error(`The lookup service returned unreadable data (HTTP ${response.status}).`);
     }
     if (typeof data !== "object" || data === null || Array.isArray(data)) {
