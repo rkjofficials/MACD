@@ -48,10 +48,7 @@ const pscanResponse = document.querySelector("#pscan-response");
 
 let lookupInProgress = false;
 let bulkInProgress = false;
-let nextMacRequestAt = 0;
-let macRateLimit = null;
-let macRequestsInFlight = 0;
-const macRequestIntervalMs = 41;
+let macPrefixDatabasePromise = null;
 let vtRequestInProgress = false;
 let pscanInProgress = false;
 
@@ -102,7 +99,7 @@ function applyMacInputFormat() {
 function displayResult(data) {
   resultError.textContent = "";
   resultError.hidden = true;
-  rawResponseHeading.textContent = "API RESPONSE / PRETTY JSON";
+  rawResponseHeading.textContent = "LOOKUP RESULT / PRETTY JSON";
   rawResponseHeading.hidden = false;
   rawResponse.textContent = JSON.stringify(data, null, 2);
   rawResponse.hidden = false;
@@ -113,7 +110,7 @@ function displayError(message, responseData) {
   resultError.hidden = false;
   assessment.hidden = true;
   if (responseData !== undefined) {
-    rawResponseHeading.textContent = "API RESPONSE / PRETTY JSON";
+    rawResponseHeading.textContent = "LOOKUP RESULT / PRETTY JSON";
     rawResponseHeading.hidden = false;
     rawResponse.textContent = JSON.stringify(responseData, null, 2);
     rawResponse.hidden = false;
@@ -124,83 +121,72 @@ function displayError(message, responseData) {
   }
 }
 
-function delay(milliseconds) {
-  return new Promise((resolve) => setTimeout(resolve, milliseconds));
-}
+async function loadMacPrefixDatabase() {
+  if (!macPrefixDatabasePromise) {
+    macPrefixDatabasePromise = (async () => {
+      const response = await fetch("./mac-prefixes.json");
+      if (!response.ok) {
+        throw new Error(`Could not load the local IEEE registry (HTTP ${response.status}).`);
+      }
 
-function updateMacRateLimit(headers) {
-  const limitHeader = headers.get("x-ratelimit-limit");
-  const remainingHeader = headers.get("x-ratelimit-remaining");
-  const resetHeader = headers.get("x-ratelimit-reset");
-  if (limitHeader === null || remainingHeader === null || resetHeader === null) return;
+      let database;
+      try {
+        database = await response.json();
+      } catch {
+        throw new Error("The local IEEE registry returned invalid JSON.");
+      }
+      if (!database || typeof database !== "object" || !Array.isArray(database.records)) {
+        throw new Error("The local IEEE registry has an invalid format.");
+      }
 
-  const limit = Number(limitHeader);
-  const remaining = Number(remainingHeader);
-  const reset = Number(resetHeader);
-  if (!Number.isFinite(limit) || !Number.isFinite(remaining) || !Number.isFinite(reset)) return;
-
-  const resetAt = reset * 1000;
-  if (!macRateLimit || macRateLimit.resetAt !== resetAt) {
-    macRateLimit = { limit, remaining, resetAt };
-  } else {
-    macRateLimit.remaining = Math.min(macRateLimit.remaining, remaining);
+      const recordsByLength = new Map([[6, new Map()], [7, new Map()], [9, new Map()]]);
+      const expectedLengths = { "MA-L": 6, "MA-M": 7, "MA-S": 9 };
+      for (const record of database.records) {
+        const expectedLength = expectedLengths[record?.registry];
+        if (
+          !record
+          || !expectedLength
+          || typeof record.assignment !== "string"
+          || !new RegExp(`^[A-F\\d]{${expectedLength}}$`, "i").test(record.assignment)
+          || typeof record.organization !== "string"
+        ) {
+          throw new Error("The local IEEE registry contains an invalid entry.");
+        }
+        recordsByLength.get(expectedLength).set(record.assignment.toUpperCase(), record);
+      }
+      if (!database.records.length) {
+        throw new Error("The local IEEE registry is empty.");
+      }
+      return { recordsByLength, updated: database.updated, source: database.source };
+    })().catch((error) => {
+      macPrefixDatabasePromise = null;
+      throw error;
+    });
   }
-}
-
-async function waitForMacRequestSlot() {
-  while (true) {
-    const now = Date.now();
-    if (macRateLimit && now >= macRateLimit.resetAt) macRateLimit = null;
-    if (macRateLimit && macRateLimit.remaining - macRequestsInFlight <= 0) {
-      const waitTime = macRequestsInFlight > 0
-        ? 50
-        : Math.max(50, macRateLimit.resetAt - now + 50);
-      await delay(waitTime);
-      continue;
-    }
-
-    const startAt = Math.max(now, nextMacRequestAt);
-    nextMacRequestAt = startAt + macRequestIntervalMs;
-    if (startAt > now) await delay(startAt - now);
-    if (macRateLimit && Date.now() >= macRateLimit.resetAt) macRateLimit = null;
-    if (macRateLimit && macRateLimit.remaining - macRequestsInFlight <= 0) {
-      await delay(macRequestsInFlight > 0 ? 50 : Math.max(50, macRateLimit.resetAt - Date.now() + 50));
-      continue;
-    }
-    return;
-  }
+  return macPrefixDatabasePromise;
 }
 
 async function requestMacLookup(mac) {
-  await waitForMacRequestSlot();
-  macRequestsInFlight += 1;
-  try {
-    const response = await fetch(`/api/maclookup/${encodeURIComponent(mac)}`);
-    updateMacRateLimit(response.headers);
-    const text = await response.text();
-    let data;
-    try {
-      data = text ? JSON.parse(text) : {};
-    } catch {
-      if (!response.ok) {
-        return {
-          data: { error: { message: `The lookup service returned HTTP ${response.status} with a non-JSON response.` } },
-          status: response.status,
-          ok: false,
-        };
-      }
-      throw new Error(`The lookup service returned unreadable data (HTTP ${response.status}).`);
-    }
-    if (typeof data !== "object" || data === null || Array.isArray(data)) {
-      throw new Error("The lookup service returned an invalid response.");
-    }
-    if (response.ok && typeof data.success !== "boolean") {
-      throw new Error("The lookup service returned an invalid response.");
-    }
-    return { data, status: response.status, ok: response.ok };
-  } finally {
-    macRequestsInFlight -= 1;
+  const database = await loadMacPrefixDatabase();
+  const compact = mac.replace(/:/g, "");
+  let record = null;
+  for (const prefixLength of [9, 7, 6]) {
+    record = database.recordsByLength.get(prefixLength).get(compact.slice(0, prefixLength));
+    if (record) break;
   }
+  return {
+    data: {
+      success: true,
+      found: Boolean(record),
+      macPrefix: record?.assignment || "",
+      company: record?.organization || "",
+      registry: record?.registry || "",
+      source: database.source,
+      updated: database.updated,
+    },
+    status: 200,
+    ok: true,
+  };
 }
 
 function createTextElement(tag, className, text) {
@@ -212,18 +198,8 @@ function createTextElement(tag, className, text) {
 
 function getMacAssessment(mac, data) {
   const locallyAdministered = (Number.parseInt(mac.slice(0, 2), 16) & 2) !== 0;
-  const apiRandomized = data.isRand === true;
   const vendorFound = data.found === true;
 
-  if (apiRandomized) {
-    return {
-      label: "RANDOMIZED / API-FLAGGED",
-      explanation: "MACLookup reports this address as randomizable.",
-      originalScore: 0,
-      randomizedScore: 100,
-      vendorFound,
-    };
-  }
   if (locallyAdministered) {
     return {
       label: "LOCALLY ADMINISTERED / LIKELY RANDOMIZED",
@@ -236,7 +212,7 @@ function getMacAssessment(mac, data) {
   if (vendorFound) {
     return {
       label: "GLOBALLY ADMINISTERED / VENDOR-REGISTERED",
-      explanation: "The address uses a global assignment bit and its prefix has a MACLookup vendor record.",
+      explanation: "The address uses a global assignment bit and its prefix appears in the IEEE Registration Authority database.",
       originalScore: 100,
       randomizedScore: 0,
       vendorFound,
@@ -244,7 +220,7 @@ function getMacAssessment(mac, data) {
   }
   return {
     label: "GLOBAL BIT / VENDOR UNVERIFIED",
-    explanation: "The global-assignment bit is clear, but MACLookup has no matching vendor record.",
+    explanation: "The global-assignment bit is clear, but the IEEE registry has no matching vendor prefix.",
     originalScore: 0,
     randomizedScore: 0,
     vendorFound,
@@ -255,7 +231,7 @@ function renderMacAssessment(container, mac, data) {
   const result = getMacAssessment(mac, data);
   container.replaceChildren();
   container.hidden = false;
-  container.classList.toggle("api-randomized", data.isRand === true);
+  container.classList.toggle("randomized-signal", result.randomizedScore > 0);
   container.append(
     createTextElement("p", "assessment-label", result.label),
     createTextElement("p", "assessment-detail", result.explanation),
@@ -334,12 +310,12 @@ bulkForm.addEventListener("submit", async (event) => {
   bulkInProgress = true;
   bulkButton.disabled = true;
   bulkButton.textContent = "SCANNING ADDRESSES…";
-  bulkStatus.textContent = `Scanning ${uniqueMacs.length} addresses at up to 25 requests per second.`;
+  bulkStatus.textContent = `Checking ${uniqueMacs.length} addresses against the local IEEE registry.`;
   bulkStatus.dataset.state = "progress";
   bulkStatus.hidden = false;
   bulkSummary.hidden = true;
   bulkSummary.replaceChildren();
-  bulkSummary.classList.remove("has-flagged");
+  bulkSummary.classList.remove("has-local-addresses");
   bulkResults.replaceChildren();
 
   const rows = uniqueMacs.map((mac) => {
@@ -355,7 +331,7 @@ bulkForm.addEventListener("submit", async (event) => {
 
   let failedLookups = 0;
   let successfulLookups = 0;
-  const flaggedMacs = [];
+  const locallyAdministeredMacs = [];
   try {
     await Promise.all(rows.map(async ({ mac, row }) => {
       try {
@@ -372,9 +348,9 @@ bulkForm.addEventListener("submit", async (event) => {
           return;
         }
         successfulLookups += 1;
-        if (data.isRand === true) flaggedMacs.push(mac);
+        if ((Number.parseInt(mac.slice(0, 2), 16) & 2) !== 0) locallyAdministeredMacs.push(mac);
         row.querySelector(".bulk-result-state").textContent = "Lookup complete.";
-        row.classList.toggle("api-randomized", data.isRand === true);
+        row.classList.toggle("randomized-signal", (Number.parseInt(mac.slice(0, 2), 16) & 2) !== 0);
         const details = document.createElement("div");
         details.className = "bulk-assessment";
         renderMacAssessment(details, mac, data);
@@ -389,12 +365,12 @@ bulkForm.addEventListener("submit", async (event) => {
         ));
       }
     }));
-    bulkSummary.classList.toggle("has-flagged", flaggedMacs.length > 0);
+    bulkSummary.classList.toggle("has-local-addresses", locallyAdministeredMacs.length > 0);
     const metrics = document.createElement("div");
     metrics.className = "bulk-summary-metrics";
     [
       ["ADDRESSES SCANNED", successfulLookups],
-      ["API-RANDOMIZED FLAGS", flaggedMacs.length],
+      ["LOCAL-ADDRESS BITS", locallyAdministeredMacs.length],
       ["LOOKUP ERRORS", failedLookups],
     ].forEach(([label, count]) => {
       const metric = document.createElement("div");
@@ -411,9 +387,9 @@ bulkForm.addEventListener("submit", async (event) => {
       createTextElement(
         "p",
         "bulk-summary-macs",
-        flaggedMacs.length > 0
-          ? `API-flagged randomized MACs: ${flaggedMacs.join(", ")}`
-          : "No MAC addresses were flagged as randomized by the API.",
+        locallyAdministeredMacs.length > 0
+          ? `Locally administered MAC addresses: ${locallyAdministeredMacs.join(", ")}`
+          : "No MAC addresses had the local-address bit set.",
       ),
     );
     bulkSummary.hidden = false;
@@ -438,7 +414,7 @@ form.addEventListener("submit", (event) => {
   }
 
   input.value = mac;
-  inputHint.textContent = "Type the 12 hexadecimal digits; colons are added automatically.";
+  inputHint.textContent = "Type the 12 hexadecimal digits; colons are added automatically. Lookups use the bundled IEEE registry and stay in your browser.";
   inputHint.dataset.state = "";
   lookupMac(mac);
 });
@@ -464,14 +440,14 @@ input.addEventListener("beforeinput", (event) => {
   const cursor = cursorPositionForHexCount(input.value, Math.min(cursorDigits, updated.length));
   input.setSelectionRange(cursor, cursor);
   input.setAttribute("aria-invalid", "false");
-  inputHint.textContent = "Type the 12 hexadecimal digits; colons are added automatically.";
+  inputHint.textContent = "Type the 12 hexadecimal digits; colons are added automatically. Lookups use the bundled IEEE registry and stay in your browser.";
   inputHint.dataset.state = "";
 });
 
 input.addEventListener("input", () => {
   applyMacInputFormat();
   input.setAttribute("aria-invalid", "false");
-  inputHint.textContent = "Type the 12 hexadecimal digits; colons are added automatically.";
+  inputHint.textContent = "Type the 12 hexadecimal digits; colons are added automatically. Lookups use the bundled IEEE registry and stay in your browser.";
   inputHint.dataset.state = "";
 });
 
