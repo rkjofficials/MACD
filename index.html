@@ -46,13 +46,15 @@
       <nav class="main-tabs" role="tablist" aria-label="MACDEV sections">
         <button class="main-tab" id="lookup-tab" type="button" role="tab" aria-selected="true" aria-controls="lookup-view" tabindex="0">MAC LOOKUP</button>
         <button class="main-tab" id="soc-tab" type="button" role="tab" aria-selected="false" aria-controls="soc-view" tabindex="-1">SOC NEPUER</button>
+        <button class="main-tab" id="socsee-tab" type="button" role="tab" aria-selected="false" aria-controls="socsee-view" tabindex="-1">SOCSEE</button>
+        <button class="main-tab" id="pscan-tab" type="button" role="tab" aria-selected="false" aria-controls="pscan-view" tabindex="-1">PSCAN</button>
       </nav>
 
       <main id="lookup-view" role="tabpanel" aria-labelledby="lookup-tab">
         <section class="intro">
           <p class="eyebrow"><span class="eyebrow-line"></span> SOCNEPUER / NETWORK INTELLIGENCE</p>
           <h1>Know what’s<br><span>on your network.</span></h1>
-          <p class="intro-copy">Enter a MAC address to identify its registered manufacturer.</p>
+          <p class="intro-copy">Look up a MAC address or scan a batch of up to 25 to check vendor and randomization signals.</p>
         </section>
 
         <section class="workspace" aria-label="MAC address lookup">
@@ -74,9 +76,25 @@
             </form>
             <div class="result-area" id="result-area" aria-live="polite">
               <p class="result-error" id="result-error" role="status" hidden></p>
+              <div class="assessment" id="assessment" hidden></div>
               <p class="raw-response-heading" id="raw-response-heading" hidden>API RESPONSE / PRETTY JSON</p>
               <pre class="raw-response" id="raw-response" hidden></pre>
             </div>
+            <section class="bulk-lookup" aria-labelledby="bulk-lookup-title">
+              <div class="bulk-heading">
+                <h3 id="bulk-lookup-title">Bulk scan</h3>
+                <span>UP TO 25 ADDRESSES</span>
+              </div>
+              <form id="bulk-form" novalidate>
+                <label for="bulk-input">ENTER ONE MAC ADDRESS PER LINE</label>
+                <textarea class="bulk-input" id="bulk-input" name="macs" rows="6" spellcheck="false" aria-describedby="bulk-hint" placeholder="28:2D:7F:9E:D0:6D&#10;A4:5E:60:12:34:56"></textarea>
+                <p class="input-hint" id="bulk-hint">Up to 25 unique addresses. Requests are paced to a maximum of 25 per second and pause when the API rate-limit headers require it.</p>
+                <button class="button button-primary bulk-submit" type="submit" id="bulk-button">SCAN ADDRESSES <span aria-hidden="true">→</span></button>
+              </form>
+              <p class="bulk-status" id="bulk-status" role="status" aria-live="polite" hidden></p>
+              <section class="bulk-summary" id="bulk-summary" aria-live="polite" aria-label="Bulk scan scorecard" hidden></section>
+              <div class="bulk-results" id="bulk-results" aria-live="polite"></div>
+            </section>
           </div>
         </section>
       </main>
@@ -93,11 +111,104 @@
           <h2 id="soc-notice-title">No searches are active</h2>
           <p>This prototype does not connect to government, leaked, or other personal-data databases. It does not collect or return information about people.</p>
           <p class="soc-warning">Do not enter or share real Aadhaar, PAN, phone number, or email details here.</p>
+          <p class="soc-warning">This page is under construction. Any data handled by future features may be highly sensitive; do not enter sensitive personal data. Use future features at your own responsibility.</p>
           <div class="soc-options" aria-label="Unavailable lookup categories">
             <div class="soc-option" aria-disabled="true"><span>AADHAAR</span><small>NOT AVAILABLE</small></div>
             <div class="soc-option" aria-disabled="true"><span>PAN</span><small>NOT AVAILABLE</small></div>
             <div class="soc-option" aria-disabled="true"><span>PHONE</span><small>NOT AVAILABLE</small></div>
             <div class="soc-option" aria-disabled="true"><span>EMAIL</span><small>NOT AVAILABLE</small></div>
+          </div>
+        </section>
+      </main>
+
+      <dialog class="notice-dialog" id="soc-construction-dialog" aria-labelledby="soc-dialog-title" aria-describedby="soc-dialog-description">
+        <div class="notice-dialog-content">
+          <p class="soc-notice-label">MODULE STATUS / IN DEVELOPMENT</p>
+          <h2 id="soc-dialog-title">Page under construction</h2>
+          <p id="soc-dialog-description">SOC NEPUER is currently a placeholder and does not perform searches. Do not enter sensitive personal information. If future features handle sensitive data, use them at your own responsibility.</p>
+          <form method="dialog">
+            <button class="button button-primary" type="submit" autofocus>UNDERSTOOD</button>
+          </form>
+        </div>
+      </dialog>
+
+      <main id="socsee-view" class="socsee-page" role="tabpanel" aria-labelledby="socsee-tab" hidden>
+        <section class="intro">
+          <p class="eyebrow"><span class="eyebrow-line"></span> SOCSEE / THREAT INTELLIGENCE</p>
+          <h1>Investigate<br><span>threat indicators.</span></h1>
+          <p class="intro-copy">Scan files and URLs, or retrieve public threat-intelligence reports for hashes, URLs, domains, and IP addresses.</p>
+        </section>
+
+        <section class="soc-placeholder socsee-panel" aria-labelledby="socsee-heading">
+          <p class="soc-notice-label">SOCSEE / THREAT INTELLIGENCE</p>
+          <h2 id="socsee-heading">SOCSee analysis</h2>
+
+          <form id="vt-form" class="vt-form" novalidate>
+            <label class="vt-label" for="vt-api-key">API KEY</label>
+            <input class="vt-input" id="vt-api-key" name="apiKey" type="password" autocomplete="off" spellcheck="false" required aria-describedby="vt-key-hint">
+            <p class="vt-hint" id="vt-key-hint">Required for analysis. Kept in this page’s memory and cleared when you close or reload the page.</p>
+
+            <label class="vt-label" for="vt-operation">CHOOSE AN ACTION</label>
+            <select class="vt-input" id="vt-operation" name="operation">
+              <optgroup label="FILE">
+                <option value="file-scan">Scan a file (up to 32 MiB)</option>
+                <option value="file-report">Look up a file by hash</option>
+              </optgroup>
+              <optgroup label="LINK">
+                <option value="url-scan">Scan a link</option>
+                <option value="url-report">Look up a link report</option>
+              </optgroup>
+              <optgroup label="INDICATORS">
+                <option value="domain-report">Check a domain</option>
+                <option value="ip-report">Check an IP address</option>
+              </optgroup>
+            </select>
+
+            <label class="vt-label" id="vt-value-label" for="vt-value">FILE TO SCAN</label>
+            <input class="vt-input" id="vt-value" name="value" type="text" autocomplete="off" spellcheck="false" hidden>
+            <input class="vt-input vt-file-input" id="vt-file" name="file" type="file" hidden>
+            <p class="vt-hint" id="vt-value-hint">Choose a file up to 32 MiB. Larger files are not supported here.</p>
+
+            <button class="button button-primary vt-submit" id="vt-submit" type="submit">SCAN FILE <span aria-hidden="true">→</span></button>
+          </form>
+
+          <div class="vt-result" id="vt-result" aria-live="polite">
+            <p class="vt-status" id="vt-status" role="status" hidden></p>
+            <p class="raw-response-heading" id="vt-response-heading" hidden>SOCSEE RESPONSE / JSON</p>
+            <pre class="raw-response vt-response" id="vt-response" hidden></pre>
+          </div>
+        </section>
+      </main>
+
+      <main id="pscan-view" class="pscan-page" role="tabpanel" aria-labelledby="pscan-tab" hidden>
+        <section class="intro">
+          <p class="eyebrow"><span class="eyebrow-line"></span> PSCAN / SELF-SCAN</p>
+          <h1>Check the server’s<br><span>public TCP exposure.</span></h1>
+          <p class="intro-copy">Check the public IP address of the machine running this MACDEV server.</p>
+        </section>
+
+        <section class="soc-placeholder pscan-panel" aria-labelledby="pscan-heading">
+          <p class="soc-notice-label">EXTERNAL SCAN SERVICE / TCP ONLY</p>
+          <h2 id="pscan-heading">Self-scan configuration</h2>
+          <p class="pscan-warning"><strong>AUTHORIZED SELF-SCAN ONLY.</strong> The service scans the public IP of the machine running this MACDEV server; it does not accept a manually entered target IP. When run locally, that is your network’s public egress IP; when deployed, it is the deployment server’s IP. Scans are TCP-only, logged, and rate-limited, and port 25 is included. You are responsible for confirming authorization, following applicable policies and laws, and safely handling the results, which may reveal exposed services.</p>
+
+          <form id="pscan-form" class="pscan-form" novalidate>
+            <label class="pscan-label" for="pscan-type">SCAN DEPTH</label>
+            <select class="pscan-input" id="pscan-type" name="scanType">
+              <option value="fast">Fast scan — 32 TCP ports (about 10–20 seconds)</option>
+              <option value="deep">Deep scan — all 65,535 TCP ports (about 1–5 minutes)</option>
+            </select>
+            <label class="pscan-confirm">
+              <input id="pscan-confirm" type="checkbox" required>
+              <span>I own or administer this server’s public IP, authorize this scan, and accept responsibility for initiating and handling it.</span>
+            </label>
+            <button class="button pscan-submit" id="pscan-submit" type="submit">START SELF-SCAN <span aria-hidden="true">→</span></button>
+          </form>
+
+          <div class="pscan-result" id="pscan-result" aria-live="polite">
+            <p class="pscan-status" id="pscan-status" role="status" hidden></p>
+            <p class="pscan-response-heading" id="pscan-response-heading" hidden>PORT SCAN RESULTS / JSON</p>
+            <pre class="pscan-response" id="pscan-response" hidden></pre>
           </div>
         </section>
       </main>
