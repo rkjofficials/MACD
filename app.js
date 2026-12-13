@@ -282,7 +282,8 @@ bulkForm.addEventListener("submit", async (event) => {
   const entries = bulkInput.value.split(/[\r\n,;]+/).filter((entry) => entry.trim());
   const macs = entries.map(normalizeBulkMac);
   if (entries.length === 0 || macs.some((mac) => !mac)) {
-    bulkStatus.textContent = "Enter valid 12-digit MAC addresses, separated by lines, commas, or semicolons.";
+    const invalidEntries = macs.flatMap((mac, index) => mac ? [] : [index + 1]);
+    bulkStatus.textContent = `Invalid MAC address entries: ${invalidEntries.join(", ")}. Use exactly 12 hexadecimal digits (0-9, A-F); O is not valid, use 0 if intended.`;
     bulkStatus.dataset.state = "error";
     bulkStatus.hidden = false;
     return;
