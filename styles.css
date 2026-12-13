@@ -583,7 +583,7 @@ h1 span { color: var(--matrix-green); }
   background: rgb(0 5 2 / 70%);
 }
 
-.bulk-summary.has-local-addresses {
+.bulk-summary.has-flagged {
   border-color: #ff5964;
   background: linear-gradient(145deg, rgb(255 65 80 / 10%), transparent 75%), rgb(12 3 5 / 85%);
 }
@@ -596,8 +596,8 @@ h1 span { color: var(--matrix-green); }
   letter-spacing: .12em;
 }
 
-.bulk-summary.has-local-addresses .bulk-summary-title,
-.bulk-summary.has-local-addresses .bulk-summary-metric:nth-child(2) .bulk-summary-value {
+.bulk-summary.has-flagged .bulk-summary-title,
+.bulk-summary.has-flagged .bulk-summary-metric:nth-child(2) .bulk-summary-value {
   color: #ff5964;
 }
 
@@ -640,7 +640,7 @@ h1 span { color: var(--matrix-green); }
   overflow-wrap: anywhere;
 }
 
-.bulk-summary.has-local-addresses .bulk-summary-macs { color: #ff9aa1; }
+.bulk-summary.has-flagged .bulk-summary-macs { color: #ff9aa1; }
 .bulk-results { display: grid; gap: 10px; margin-top: 15px; }
 .bulk-result {
   min-width: 0;
@@ -649,7 +649,7 @@ h1 span { color: var(--matrix-green); }
   background: rgb(0 5 2 / 55%);
 }
 
-.bulk-result.randomized-signal {
+.bulk-result.api-randomized {
   border-color: #ff5964;
   background: linear-gradient(145deg, rgb(255 65 80 / 12%), transparent 75%), rgb(12 3 5 / 85%);
   box-shadow: 0 0 18px rgb(255 65 80 / 12%);
@@ -680,7 +680,7 @@ h1 span { color: var(--matrix-green); }
   letter-spacing: .06em;
 }
 
-.randomized-signal .assessment-label {
+.api-randomized .assessment-label {
   color: #ff5964;
   text-shadow: 0 0 10px rgb(255 65 80 / 40%);
 }
@@ -701,7 +701,7 @@ h1 span { color: var(--matrix-green); }
   font-size: 9px;
 }
 
-.randomized-signal .assessment-score:nth-child(2) {
+.api-randomized .assessment-score:nth-child(2) {
   border-color: #ff5964;
   background: rgb(255 65 80 / 10%);
   color: #ff7580;

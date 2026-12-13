@@ -72,12 +72,12 @@
                 <input id="mac-input" name="mac" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="17" placeholder="28:2D:7F:9E:D0:6D" aria-describedby="input-hint">
                 <button class="button button-primary" type="submit" id="lookup-button">LOOK UP <span aria-hidden="true">→</span></button>
               </div>
-              <p class="input-hint" id="input-hint">Type the 12 hexadecimal digits; colons are added automatically. Lookups use the bundled IEEE registry and stay in your browser.</p>
+              <p class="input-hint" id="input-hint">Type the 12 hexadecimal digits; colons are added automatically. MACLookup receives the address and its JSONP response script runs in this page.</p>
             </form>
             <div class="result-area" id="result-area" aria-live="polite">
               <p class="result-error" id="result-error" role="status" hidden></p>
               <div class="assessment" id="assessment" hidden></div>
-              <p class="raw-response-heading" id="raw-response-heading" hidden>LOOKUP RESULT / PRETTY JSON</p>
+              <p class="raw-response-heading" id="raw-response-heading" hidden>API RESPONSE / PRETTY JSON</p>
               <pre class="raw-response" id="raw-response" hidden></pre>
             </div>
             <section class="bulk-lookup" aria-labelledby="bulk-lookup-title">
@@ -88,7 +88,7 @@
               <form id="bulk-form" novalidate>
                 <label for="bulk-input">ENTER ONE MAC ADDRESS PER LINE</label>
                 <textarea class="bulk-input" id="bulk-input" name="macs" rows="6" spellcheck="false" aria-describedby="bulk-hint" placeholder="28:2D:7F:9E:D0:6D&#10;A4:5E:60:12:34:56"></textarea>
-                <p class="input-hint" id="bulk-hint">Up to 25 unique addresses, checked locally against the bundled IEEE registry. Addresses are not sent to an API.</p>
+                <p class="input-hint" id="bulk-hint">Up to 25 unique addresses. Requests are paced to a maximum of 25 per second; the API may enforce stricter limits.</p>
                 <button class="button button-primary bulk-submit" type="submit" id="bulk-button">SCAN ADDRESSES <span aria-hidden="true">→</span></button>
               </form>
               <p class="bulk-status" id="bulk-status" role="status" aria-live="polite" hidden></p>
